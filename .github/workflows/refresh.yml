@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # latest tip, so queued runs build on each other
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -32,4 +34,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/mission-control.svg assets/galaxy.svg
-          git diff --cached --quiet || { git commit -m "Refresh live panels"; git push; }
+          git diff --cached --quiet || { git commit -m "Refresh live panels"; git pull --rebase -X theirs; git push; }
