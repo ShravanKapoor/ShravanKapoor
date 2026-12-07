@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:0b1d2e,60:0e7490,100:22d3ee&height=180&section=header&text=Shravan%20Kapoor&fontSize=56&fontColor=ffffff&fontAlignY=42&desc=AI%20Business%20Analyst%20%C2%B7%20I%20turn%20messy%20requirements%20into%20rules%2C%20workflows%20%26%20dashboards&descAlignY=70&descSize=16" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0:0b1d2e,60:0e7490,100:22d3ee&height=180&section=header&text=Shravan%20Kapoor&fontSize=56&fontColor=ffffff&fontAlignY=42&desc=AI%20Business%20Analyst%20%C2%B7%20I%20turn%20messy%20requirements%20into%20rules%2C%20workflows%20and%20dashboards&descAlignY=70&descSize=16" width="100%"/>
 
 <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=600&size=20&duration=3000&pause=800&color=22D3EE&center=true&vCenter=true&width=620&lines=AI+SDE+Intern+%40+Odin+AI;Requirements+%E2%86%92+rules+%E2%86%92+automation;RAG+pipelines+%C2%B7+AI+agents+%C2%B7+n8n;ISTQB+certified+%E2%80%94+I+test+what+I+build" alt="typing intro"/>
 
