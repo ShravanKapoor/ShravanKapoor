@@ -1,0 +1,70 @@
+name: Signal log (guestbook)
+
+# A visitor opens an issue whose title starts with "signal".
+# Their GitHub username (never the issue text) is added to the Signal Log
+# panel in Mission Control, then the issue is thanked and closed.
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: profile-update
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    if: startsWith(github.event.issue.title, 'signal') || startsWith(github.event.issue.title, 'Signal')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Add visitor to the signal log
+        env:
+          LOGIN: ${{ github.event.issue.user.login }}
+        run: |
+          python - <<'EOF'
+          import json, os, re
+          from datetime import datetime, timedelta, timezone
+          from pathlib import Path
+
+          login = os.environ["LOGIN"]
+          if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})", login):
+              raise SystemExit("unexpected login format")
+          path = Path("data/signals.json")
+          path.parent.mkdir(exist_ok=True)
+          try:
+              signals = json.loads(path.read_text())
+          except FileNotFoundError:
+              signals = []
+          signals = [s for s in signals if s["login"].lower() != login.lower()]
+          today = datetime.now(timezone(timedelta(hours=5, minutes=30))).strftime("%d %b")
+          signals.insert(0, {"login": login, "date": today})
+          path.write_text(json.dumps(signals[:10], indent=2) + "\n")
+          EOF
+      - name: Re-render Mission Control
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python scripts/generate.py
+      - name: Commit
+        env:
+          LOGIN: ${{ github.event.issue.user.login }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/signals.json assets/mission-control.svg assets/galaxy.svg
+          git diff --cached --quiet || { git commit -m "Signal received from @$LOGIN"; git pull --rebase; git push; }
+      - name: Thank the visitor and close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+          LOGIN: ${{ github.event.issue.user.login }}
+        run: |
+          gh issue comment "$NUMBER" --repo "$GITHUB_REPOSITORY" --body "📡 Signal received, @$LOGIN! Your name is now in the **Signal Log** on my profile (the image can take a few minutes to refresh). Thanks for stopping by."
+          gh issue close "$NUMBER" --repo "$GITHUB_REPOSITORY"
