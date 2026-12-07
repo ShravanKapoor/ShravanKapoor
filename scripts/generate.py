@@ -1,7 +1,7 @@
 """Render the live SVG panels for the profile README.
 
 Writes:
-  assets/mission-control.svg  - telemetry, language mix, latest activity, signal log
+  assets/mission-control.svg  - activity feed, current focus (data/focus.json), signal log
   assets/galaxy.svg           - the last year of contributions drawn as a star field
 
 Uses only the standard library. Needs a GitHub token in GH_TOKEN or GITHUB_TOKEN
@@ -23,11 +23,11 @@ USER = os.environ.get("PROFILE_USER", "ShravanKapoor")
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 SIGNALS = ROOT / "data" / "signals.json"
+FOCUS = ROOT / "data" / "focus.json"
 IST = timezone(timedelta(hours=5, minutes=30))
 
 FONT_MONO = "'JetBrains Mono','Fira Code','SFMono-Regular',Consolas,'Liberation Mono',monospace"
 FONT_SANS = "'Segoe UI','Inter',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif"
-LANG_COLORS = ["#22d3ee", "#a78bfa", "#f472b6", "#facc15", "#4ade80", "#64748b"]
 
 
 # --------------------------------------------------------------------------- data
@@ -46,14 +46,6 @@ def _request(url: str, body: dict | None = None):
 
 
 def fetch():
-    repos = _request(f"https://api.github.com/users/{USER}/repos?per_page=100&type=owner")
-    own = [r for r in repos if not r["fork"] and r["name"] != USER]
-
-    languages: dict[str, int] = {}
-    for r in own:
-        for lang, size in _request(r["languages_url"]).items():
-            languages[lang] = languages.get(lang, 0) + size
-
     query = """query($login:String!){ user(login:$login){
       contributionsCollection{ contributionCalendar{ totalContributions
         weeks{ contributionDays{ date contributionCount } } } } } }"""
@@ -62,41 +54,84 @@ def fetch():
     if "errors" in cal:
         sys.exit(f"GraphQL error: {cal['errors']}")
     calendar = cal["data"]["user"]["contributionsCollection"]["contributionCalendar"]
-    days = [d for w in calendar["weeks"] for d in w["contributionDays"]]
-
-    latest = max(own, key=lambda r: r["pushed_at"]) if own else None
+    events = _request(f"https://api.github.com/users/{USER}/events/public?per_page=100")
     return {
-        "repos": len(own),
-        "stars": sum(r["stargazers_count"] for r in own),
-        "live": sum(1 for r in own if r.get("homepage")),
-        "languages": languages,
         "total": calendar["totalContributions"],
         "weeks": [[d["contributionCount"] for d in w["contributionDays"]] for w in calendar["weeks"]],
-        "days": days,
-        "latest": latest,
+        "feed": activity_feed(events),
     }
 
 
-def streaks(days):
-    counts = [d["contributionCount"] for d in days]
-    longest = run = 0
-    for c in counts:
-        run = run + 1 if c else 0
-        longest = max(longest, run)
-    current = 0
-    i = len(counts) - 1
-    if i >= 0 and counts[i] == 0:  # today not counted yet is fine
-        i -= 1
-    while i >= 0 and counts[i]:
-        current += 1
-        i -= 1
-    active30 = sum(1 for c in counts[-30:] if c)
-    return current, longest, active30
+def activity_feed(events, limit=5):
+    """Group public events into one line per repo per day, newest first."""
+    groups: dict[tuple[str, str], dict] = {}
+    order: list[tuple[str, str]] = []
+    for e in events:
+        repo = e["repo"]["name"].split("/", 1)[-1]
+        if repo == USER:  # skip this profile repo's own housekeeping
+            continue
+        day = datetime.fromisoformat(e["created_at"].replace("Z", "+00:00")).astimezone(IST).date()
+        key = (day.isoformat(), repo)
+        if key not in groups:
+            groups[key] = {"day": day, "repo": repo, "push": 0, "pr_open": 0, "pr_merged": 0,
+                           "branch": 0, "new_repo": False, "star": 0, "issue": 0}
+            order.append(key)
+        g = groups[key]
+        kind, p = e["type"], e.get("payload", {})
+        if kind == "PushEvent":
+            g["push"] += 1
+        elif kind == "PullRequestEvent" and p.get("action") == "opened":
+            g["pr_open"] += 1
+        elif kind == "PullRequestEvent" and (p.get("action") == "merged"
+                                             or (p.get("action") == "closed" and p.get("pull_request", {}).get("merged"))):
+            g["pr_merged"] += 1
+        elif kind == "CreateEvent" and p.get("ref_type") == "repository":
+            g["new_repo"] = True
+        elif kind == "CreateEvent" and p.get("ref_type") == "branch":
+            g["branch"] += 1
+        elif kind == "WatchEvent":
+            g["star"] += 1
+        elif kind == "IssuesEvent" and p.get("action") == "opened":
+            g["issue"] += 1
+
+    def plural(n, word):
+        return f"{n} {word}{'' if n == 1 else 's'}"
+
+    feed = []
+    for key in order:
+        g = groups[key]
+        parts = []
+        if g["new_repo"]:
+            parts.append("launched the repo")
+        if g["pr_merged"]:
+            parts.append(plural(g["pr_merged"], "PR") + " merged")
+        if g["pr_open"]:
+            parts.append(plural(g["pr_open"], "PR") + " opened")
+        if g["push"]:
+            parts.append(plural(g["push"], "push") .replace("pushs", "pushes"))
+        if g["branch"] and not parts:
+            parts.append(plural(g["branch"], "new branch").replace("branchs", "branches"))
+        if g["issue"]:
+            parts.append(plural(g["issue"], "issue") + " opened")
+        if g["star"] and not parts:
+            parts.append("starred it")
+        if parts:
+            feed.append({"day": g["day"], "repo": g["repo"], "what": " · ".join(parts)})
+        if len(feed) == limit:
+            break
+    return feed
 
 
 def load_signals():
     try:
         return json.loads(SIGNALS.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return []
+
+
+def load_focus():
+    try:
+        return json.loads(FOCUS.read_text(encoding="utf-8"))
     except (FileNotFoundError, json.JSONDecodeError):
         return []
 
@@ -114,85 +149,84 @@ def panel(x, y, w, h, title):
             + t(x + 16, y + 26, title, 11, "#67e8f9", extra='letter-spacing="2.5"'))
 
 
-def ago(iso):
-    then = datetime.fromisoformat(iso.replace("Z", "+00:00"))
-    return then.astimezone(IST).strftime("%d %b %Y")
+def clip(text, n):
+    text = str(text)
+    return text if len(text) <= n else text[:n - 1] + "\u2026"
+
+
+def when(day, today):
+    delta = (today - day).days
+    if delta <= 0:
+        return "today"
+    if delta == 1:
+        return "yesterday"
+    if delta < 7:
+        return f"{delta} days ago"
+    return day.strftime("%d %b")
 
 
 # --------------------------------------------------------------------------- mission control
-def mission_control(d, signals, now):
-    current, longest, active30 = streaks(d["days"])
+def mission_control(d, signals, focus, now):
     W, H = 1000, 360
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" '
-           f'role="img" aria-label="Live GitHub stats for {USER}">',
+           f'role="img" aria-label="Mission control for {USER}: recent activity, current focus and visitor signals">',
            '<style>.pulse{animation:p 2.2s ease-in-out infinite}@keyframes p{50%{opacity:.25}}'
-           '.grow{animation:g 1.4s cubic-bezier(.2,.8,.2,1) both;transform-box:fill-box;transform-origin:left}'
-           '@keyframes g{from{transform:scaleX(0)}}'
-           '.fade{animation:f 1s ease-out both}@keyframes f{from{opacity:0;transform:translateY(6px)}}</style>',
+           '.fade{animation:f .9s ease-out both}@keyframes f{from{opacity:0;transform:translateX(-8px)}}'
+           '.ping{animation:ping 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}'
+           '@keyframes ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(3.2);opacity:0}}'
+           '.caret{animation:c 1s steps(1) infinite}@keyframes c{50%{opacity:0}}</style>',
            f'<rect width="{W}" height="{H}" rx="18" fill="#050b14"/>',
            f'<rect x=".5" y=".5" width="{W - 1}" height="{H - 1}" rx="18" fill="none" stroke="#22d3ee" stroke-opacity=".35"/>',
            '<circle cx="30" cy="30" r="5" fill="#4ade80" class="pulse"/>',
            t(44, 35, "MISSION CONTROL", 15, "#e0f2fe", FONT_SANS, weight=700, extra='letter-spacing="3"'),
-           t(W - 28, 35, f"LIVE · synced {now.strftime('%d %b %Y, %H:%M')} IST", 11, "#7dd3fc", anchor="end")]
+           t(W - 28, 35, f"LIVE \u00b7 synced {now.strftime('%d %b %Y, %H:%M')} IST", 11, "#7dd3fc", anchor="end")]
 
-    # telemetry
-    out.append(panel(24, 56, 300, 280, "TELEMETRY"))
-    stats = [("contributions / yr", d["total"]), ("current streak", f"{current} d"),
-             ("longest streak", f"{longest} d"), ("active days / 30", f"{active30}"),
-             ("public repos", d["repos"]), ("live deployments", d["live"])]
-    for i, (label, value) in enumerate(stats):
-        col, row = i % 2, i // 2
-        x, y = 44 + col * 140, 110 + row * 78
-        out.append(f'<g class="fade" style="animation-delay:{i * .12:.2f}s">'
-                   + t(x, y, value, 28, "#ecfeff", FONT_SANS, weight=700)
-                   + t(x, y + 22, label, 10.5, "#7dd3fc") + '</g>')
-
-    # language reactor
-    out.append(panel(340, 56, 320, 280, "LANGUAGE REACTOR"))
-    langs = sorted(d["languages"].items(), key=lambda kv: kv[1], reverse=True)
-    total = sum(v for _, v in langs) or 1
-    top = langs[:5]
-    other = total - sum(v for _, v in top)
-    if other > 0:
-        top.append(("Other", other))
-    bx, by, bw = 360, 92, 280
-    cursor = bx
-    for i, (name, size) in enumerate(top):
-        w = bw * size / total
-        out.append(f'<rect class="grow" style="animation-delay:{i * .1:.1f}s" x="{cursor:.1f}" y="{by}" '
-                   f'width="{max(w, 1.5):.1f}" height="14" fill="{LANG_COLORS[i % len(LANG_COLORS)]}"/>')
-        cursor += w
-    for i, (name, size) in enumerate(top):
-        y = 140 + i * 31
-        pct = 100 * size / total
-        color = LANG_COLORS[i % len(LANG_COLORS)]
-        out.append(f'<circle cx="368" cy="{y - 4}" r="5" fill="{color}"/>'
-                   + t(382, y, name, 13, "#e0f2fe")
-                   + t(640, y, f"{pct:.1f}%", 13, "#7dd3fc", anchor="end")
-                   + f'<rect x="382" y="{y + 7}" width="258" height="3" rx="1.5" fill="#12263a"/>'
-                   + f'<rect class="grow" style="animation-delay:{.3 + i * .1:.1f}s" x="382" y="{y + 7}" '
-                     f'width="{258 * pct / 100:.1f}" height="3" rx="1.5" fill="{color}"/>')
-
-    # latest transmission + signal log
-    out.append(panel(676, 56, 300, 120, "LAST TRANSMISSION"))
-    if d["latest"]:
-        name = d["latest"]["name"]
-        out.append(t(696, 112, name if len(name) <= 24 else name[:23] + "…", 20, "#ecfeff", FONT_SANS, weight=700))
-        out.append(t(696, 138, f"pushed {ago(d['latest']['pushed_at'])}", 11.5, "#7dd3fc"))
-        lang = d["latest"].get("language") or "—"
-        out.append(t(696, 158, f"lang: {lang}", 11.5, "#7dd3fc"))
-    out.append(panel(676, 188, 300, 148, "SIGNAL LOG"))
-    if signals:
-        for i, s in enumerate(signals[:4]):
-            y = 236 + i * 24
-            out.append(f'<g class="fade" style="animation-delay:{i * .15:.2f}s">'
-                       f'<circle cx="702" cy="{y - 4}" r="3" fill="#a78bfa"/>'
-                       + t(714, y, "@" + s["login"], 13, "#e0f2fe")
-                       + t(956, y, s["date"], 10.5, "#7dd3fc", anchor="end") + '</g>')
+    # activity feed: a timeline of what I actually shipped recently
+    out.append(panel(24, 56, 420, 280, "ACTIVITY FEED"))
+    feed = d["feed"]
+    if feed:
+        x0, y0, step = 52, 100, 46
+        out.append(f'<line x1="{x0}" y1="{y0 - 6}" x2="{x0}" y2="{y0 + step * (len(feed) - 1)}" '
+                   f'stroke="#22d3ee" stroke-opacity=".25" stroke-dasharray="3 4"/>')
+        for i, item in enumerate(feed):
+            y = y0 + i * step
+            color = "#4ade80" if i == 0 else "#22d3ee"
+            ping = f'<circle cx="{x0}" cy="{y - 4}" r="5" fill="{color}" class="ping"/>' if i == 0 else ""
+            out.append(f'<g class="fade" style="animation-delay:{i * .15:.2f}s">{ping}'
+                       f'<circle cx="{x0}" cy="{y - 4}" r="5" fill="#0b1726" stroke="{color}" stroke-width="2"/>'
+                       + t(70, y, clip(item["repo"], 30), 14, "#ecfeff", FONT_SANS, weight=700)
+                       + t(424, y, when(item["day"], now.date()), 10.5, "#7dd3fc", anchor="end")
+                       + t(70, y + 18, clip(item["what"], 46), 11, "#94a3b8") + '</g>')
     else:
-        out.append(t(696, 240, "No signals yet.", 13, "#e0f2fe"))
-        out.append(t(696, 262, "Be the first — see the", 11.5, "#7dd3fc"))
-        out.append(t(696, 280, "'Leave a signal' link below.", 11.5, "#7dd3fc"))
+        out.append(t(44, 110, "Quiet week \u2014 something is cooking.", 13, "#e0f2fe"))
+
+    # current focus: edit data/focus.json to change these lines
+    out.append(panel(460, 56, 290, 280, "CURRENT FOCUS"))
+    for i, item in enumerate(focus[:4]):
+        y = 104 + i * 58
+        out.append(f'<g class="fade" style="animation-delay:{.2 + i * .15:.2f}s">'
+                   + t(480, y, clip(item.get("label", ""), 22).upper(), 10, "#a78bfa", extra='letter-spacing="2"')
+                   + t(480, y + 22, clip(item.get("value", ""), 30), 14, "#ecfeff", FONT_SANS, weight=600)
+                   + '</g>')
+    out.append(f'<rect x="480" y="{104 + min(len(focus), 4) * 58 - 30}" width="8" height="15" fill="#22d3ee" class="caret"/>'
+               if focus else t(480, 110, "Add lines in data/focus.json", 12, "#7dd3fc"))
+
+    # signal log (guestbook)
+    out.append(panel(766, 56, 210, 280, "SIGNAL LOG"))
+    if signals:
+        for i, s in enumerate(signals[:7]):
+            y = 102 + i * 32
+            out.append(f'<g class="fade" style="animation-delay:{i * .12:.2f}s">'
+                       f'<circle cx="790" cy="{y - 4}" r="3" fill="#a78bfa"/>'
+                       + t(802, y, "@" + clip(s["login"], 14), 12.5, "#e0f2fe")
+                       + t(958, y + 15, s["date"], 9.5, "#7dd3fc", anchor="end") + '</g>')
+    else:
+        out.append(f'<circle cx="871" cy="160" r="22" fill="none" stroke="#a78bfa" stroke-opacity=".5"/>'
+                   f'<circle cx="871" cy="160" r="6" fill="#a78bfa" class="ping"/>'
+                   f'<circle cx="871" cy="160" r="6" fill="#a78bfa"/>')
+        out.append(t(871, 214, "No signals yet.", 13, "#e0f2fe", anchor="middle"))
+        out.append(t(871, 236, "Be the first \u2014 use", 11, "#7dd3fc", anchor="middle"))
+        out.append(t(871, 254, "'Leave a signal' below.", 11, "#7dd3fc", anchor="middle"))
     out.append("</svg>")
     return "\n".join(out)
 
@@ -264,9 +298,9 @@ def main():
     data = fetch()
     signals = load_signals()
     ASSETS.mkdir(exist_ok=True)
-    (ASSETS / "mission-control.svg").write_text(mission_control(data, signals, now), encoding="utf-8")
+    (ASSETS / "mission-control.svg").write_text(mission_control(data, signals, load_focus(), now), encoding="utf-8")
     (ASSETS / "galaxy.svg").write_text(galaxy(data, now), encoding="utf-8")
-    print(f"ok: {data['repos']} repos, {data['total']} contributions, {len(signals)} signals")
+    print(f"ok: {len(data['feed'])} feed items, {data['total']} contributions, {len(signals)} signals")
 
 
 if __name__ == "__main__":

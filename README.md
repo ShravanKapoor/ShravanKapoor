@@ -58,7 +58,7 @@ seeking:    AI Business Analyst · AI Data Analyst · Product Analyst — Delhi 
 
 ## ◉ Mission control
 
-<img src="assets/mission-control.svg" width="100%" alt="Live GitHub stats: contributions, streaks, repos, language mix, latest push and signal log"/>
+<img src="assets/mission-control.svg" width="100%" alt="Mission control: a live feed of what I shipped recently, what I'm focused on now, and visitor signals"/>
 
 <sub>⚙️ No third-party widgets: this panel is drawn by <a href="scripts/generate.py">my own Python script</a> and refreshed every morning by <a href=".github/workflows/refresh.yml">a GitHub Action</a>.</sub>
 
