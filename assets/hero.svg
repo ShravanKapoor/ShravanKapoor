@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="340" viewBox="0 0 1000 340" role="img" aria-label="Shravan Kapoor — AI Business Analyst">
+  <title>Shravan Kapoor — AI Business Analyst</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#03060c"/>
+      <stop offset="0.55" stop-color="#071a2b"/>
+      <stop offset="1" stop-color="#0a2236"/>
+    </linearGradient>
+    <linearGradient id="name" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e0fbff"/>
+      <stop offset="0.5" stop-color="#67e8f9"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+      <animateTransform attributeName="gradientTransform" type="translate" values="-0.4 0;0.4 0;-0.4 0" dur="8s" repeatCount="indefinite"/>
+    </linearGradient>
+    <linearGradient id="fadeGrid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0.35"/>
+    </linearGradient>
+    <radialGradient id="core" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ecfeff"/>
+      <stop offset="0.35" stop-color="#22d3ee"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="scan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22d3ee" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#22d3ee" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-50%" width="140%" height="200%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="softglow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="frame"><rect width="1000" height="340" rx="18"/></clipPath>
+    <style>
+      .mono { font-family: 'JetBrains Mono','Fira Code','SFMono-Regular',Consolas,'Liberation Mono',monospace; }
+      .sans { font-family: 'Segoe UI','Inter',-apple-system,BlinkMacSystemFont,Helvetica,Arial,sans-serif; }
+      .role { opacity: 0; }
+      .r1 { animation: cycle 16s infinite 0s; }
+      .r2 { animation: cycle 16s infinite 4s; }
+      .r3 { animation: cycle 16s infinite 8s; }
+      .r4 { animation: cycle 16s infinite 12s; }
+      @keyframes cycle {
+        0% { opacity: 0; transform: translateY(8px); }
+        4% { opacity: 1; transform: translateY(0); }
+        21% { opacity: 1; transform: translateY(0); }
+        25% { opacity: 0; transform: translateY(-8px); }
+        100% { opacity: 0; }
+      }
+      .blink { animation: blink 1.1s steps(1) infinite; }
+      @keyframes blink { 50% { opacity: 0; } }
+      .pulse { animation: pulse 2.4s ease-in-out infinite; }
+      @keyframes pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+      .boot { animation: boot 1.6s ease-out both; }
+      @keyframes boot { from { opacity: 0; letter-spacing: 22px; } to { opacity: 1; letter-spacing: 6px; } }
+    </style>
+  </defs>
+
+  <g clip-path="url(#frame)">
+    <rect width="1000" height="340" fill="url(#bg)"/>
+
+    <!-- star dust -->
+    <g fill="#bae6fd">
+      <circle cx="60" cy="40" r="1" class="pulse"/>
+      <circle cx="180" cy="90" r="0.8" class="pulse" style="animation-delay:.6s"/>
+      <circle cx="320" cy="30" r="1.1" class="pulse" style="animation-delay:1.2s"/>
+      <circle cx="470" cy="70" r="0.7" class="pulse" style="animation-delay:.3s"/>
+      <circle cx="560" cy="24" r="1" class="pulse" style="animation-delay:1.8s"/>
+      <circle cx="610" cy="120" r="0.8" class="pulse" style="animation-delay:.9s"/>
+      <circle cx="930" cy="40" r="1" class="pulse" style="animation-delay:1.5s"/>
+      <circle cx="960" cy="150" r="0.7" class="pulse" style="animation-delay:.2s"/>
+      <circle cx="120" cy="170" r="0.7" class="pulse" style="animation-delay:2s"/>
+      <circle cx="400" cy="150" r="0.6" class="pulse" style="animation-delay:1.1s"/>
+    </g>
+
+    <!-- perspective grid floor -->
+    <g stroke="url(#fadeGrid)" stroke-width="1" fill="none">
+      <path d="M500 230 L-300 340 M500 230 L-100 340 M500 230 L100 340 M500 230 L300 340 M500 230 L500 340 M500 230 L700 340 M500 230 L900 340 M500 230 L1100 340 M500 230 L1300 340"/>
+      <g>
+        <path d="M0 240 H1000 M0 256 H1000 M0 278 H1000 M0 306 H1000 M0 338 H1000"/>
+        <animateTransform attributeName="transform" type="translate" values="0 0;0 16;0 0" dur="3s" repeatCount="indefinite"/>
+      </g>
+    </g>
+
+    <!-- AI core with orbit rings -->
+    <g transform="translate(820 140)">
+      <circle r="70" fill="url(#core)" opacity="0.18"/>
+      <circle r="16" fill="url(#core)" filter="url(#glow)" class="pulse"/>
+      <g fill="none" stroke="#22d3ee" stroke-opacity="0.55">
+        <ellipse rx="78" ry="26">
+          <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="14s" repeatCount="indefinite"/>
+        </ellipse>
+        <ellipse rx="78" ry="26" stroke="#a78bfa" stroke-opacity="0.5">
+          <animateTransform attributeName="transform" type="rotate" from="60" to="-300" dur="18s" repeatCount="indefinite"/>
+        </ellipse>
+        <ellipse rx="78" ry="26" stroke-dasharray="4 6">
+          <animateTransform attributeName="transform" type="rotate" from="120" to="480" dur="22s" repeatCount="indefinite"/>
+        </ellipse>
+        <circle r="104" stroke-opacity="0.15" stroke-dasharray="2 10">
+          <animateTransform attributeName="transform" type="rotate" from="0" to="-360" dur="40s" repeatCount="indefinite"/>
+        </circle>
+      </g>
+      <g filter="url(#softglow)">
+        <circle r="4" fill="#67e8f9">
+          <animateMotion dur="6s" repeatCount="indefinite" path="M78 0 A78 26 0 1 1 -78 0 A78 26 0 1 1 78 0"/>
+        </circle>
+        <circle r="3" fill="#c4b5fd">
+          <animateMotion dur="9s" repeatCount="indefinite" path="M-78 0 A78 26 0 1 1 78 0 A78 26 0 1 1 -78 0"/>
+        </circle>
+      </g>
+      <text y="132" text-anchor="middle" class="mono" font-size="11" fill="#67e8f9" fill-opacity="0.7" letter-spacing="3">REQUIREMENTS → RULES → AI</text>
+    </g>
+
+    <!-- HUD corner brackets -->
+    <g stroke="#22d3ee" stroke-width="2" fill="none" stroke-opacity="0.8">
+      <path d="M24 52 V24 H52"/>
+      <path d="M948 24 H976 V52"/>
+      <path d="M24 288 V316 H52"/>
+      <path d="M948 316 H976 V288"/>
+    </g>
+
+    <!-- status line -->
+    <g class="mono" font-size="12" fill="#7dd3fc">
+      <circle cx="52" cy="62" r="4" fill="#4ade80" class="blink"/>
+      <text x="64" y="66" letter-spacing="2">SYS.ONLINE  //  NEW DELHI, IN  //  OPEN TO AI ANALYST ROLES</text>
+    </g>
+
+    <!-- name -->
+    <text x="48" y="150" class="sans boot" font-size="62" font-weight="800" fill="url(#name)" filter="url(#softglow)" letter-spacing="6">SHRAVAN KAPOOR</text>
+
+    <!-- rotating roles -->
+    <g class="mono" font-size="22" fill="#e0f2fe">
+      <text x="50" y="196" fill="#22d3ee">&gt;</text>
+      <text x="74" y="196" class="role r1">AI Business Analyst</text>
+      <text x="74" y="196" class="role r2">RAG pipelines &amp; AI agents</text>
+      <text x="74" y="196" class="role r3">Workflow automation @ Odin AI</text>
+      <text x="74" y="196" class="role r4">ISTQB-certified — I test what I build</text>
+    </g>
+
+    <!-- scanline sweep -->
+    <rect x="0" y="-60" width="1000" height="60" fill="url(#scan)">
+      <animate attributeName="y" values="-60;340" dur="5s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+  <rect x="0.5" y="0.5" width="999" height="339" rx="18" fill="none" stroke="#22d3ee" stroke-opacity="0.35"/>
+</svg>
