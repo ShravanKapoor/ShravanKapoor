@@ -378,6 +378,7 @@
 <circle class="tw" style="animation-delay:1.5s" cx="950.3" cy="164.5" r="2.2" fill="#a78bfa" filter="url(#g)"/>
 <circle cx="952.9" cy="185.2" r=".9" fill="#64748b" opacity=".45"/>
 <circle cx="953.4" cy="220.1" r=".9" fill="#64748b" opacity=".45"/>
+<circle cx="957.5" cy="247.9" r=".9" fill="#64748b" opacity=".45"/>
 <text x="28" y="280" font-family="'JetBrains Mono','Fira Code','SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="10.5" fill="#7dd3fc" text-anchor="start" font-weight="400" >older ←</text>
-<text x="972" y="280" font-family="'JetBrains Mono','Fira Code','SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="10.5" fill="#7dd3fc" text-anchor="end" font-weight="400" >→ 11 Dec 2026</text>
+<text x="972" y="280" font-family="'JetBrains Mono','Fira Code','SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="10.5" fill="#7dd3fc" text-anchor="end" font-weight="400" >→ 12 Dec 2026</text>
 </svg>
